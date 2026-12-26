@@ -1,0 +1,77 @@
+import fs from "fs";
+import path from "path";
+import { bonuses } from "@/json/bonuses";
+
+// Views and hearts are saved in Upstash Redis (added through Vercel's Marketplace).
+// On your own computer, without those settings, they go to .data/bonus-stats.json.
+const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const useRedis = Boolean(url && token);
+const useFile = !useRedis && process.env.NODE_ENV !== "production";
+const filePath = path.join(process.cwd(), ".data", "bonus-stats.json");
+
+const COMMANDS = { view: ["INCR", "views"], heart: ["INCR", "hearts"], unheart: ["DECR", "hearts"] };
+
+async function redis(commands) {
+  const response = await fetch(`${url}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(commands),
+  });
+  if (!response.ok) throw new Error(`Redis error ${response.status}`);
+  return (await response.json()).map((item) => item.result);
+}
+
+function readFile() {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+async function change(slug, action) {
+  const [command, field] = COMMANDS[action];
+  if (useRedis) return redis([[command, `bonus:${slug}:${field}`]]);
+
+  const data = readFile();
+  data[slug] = { views: 0, hearts: 0, ...data[slug] };
+  data[slug][field] = Math.max(0, data[slug][field] + (command === "INCR" ? 1 : -1));
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(data));
+}
+
+async function readAll() {
+  const saved = useFile ? readFile() : null;
+  const values = useRedis
+    ? await redis(bonuses.flatMap(({ slug }) => [["GET", `bonus:${slug}:views`], ["GET", `bonus:${slug}:hearts`]]))
+    : null;
+
+  return Object.fromEntries(
+    bonuses.map(({ slug }, i) => {
+      const views = values ? values[i * 2] : saved[slug]?.views;
+      const hearts = values ? values[i * 2 + 1] : saved[slug]?.hearts;
+      return [slug, { views: Math.max(0, Number(views) || 0), hearts: Math.max(0, Number(hearts) || 0) }];
+    })
+  );
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!useRedis && !useFile) return res.status(200).json({ enabled: false });
+
+  try {
+    if (req.method === "POST") {
+      const { slug, action } = req.body || {};
+      const known = bonuses.some((bonus) => bonus.slug === slug);
+      if (!known || !Object.hasOwn(COMMANDS, action)) return res.status(400).json({ error: "Bad request" });
+      await change(slug, action);
+    } else if (req.method !== "GET") {
+      return res.status(405).json({ error: "Method not allowed" });
+    }
+    return res.status(200).json({ enabled: true, stats: await readAll() });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ enabled: false });
+  }
+}

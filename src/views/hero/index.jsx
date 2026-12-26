@@ -1,5 +1,7 @@
 
-import { booksdata } from '@/json/bookdata';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { booksdata, newRelease } from '@/json/bookdata';
 import BookCarousel from '../../components/Carousal/FirstCarousel';
 import { Amazon, Target, Barnenobles, Booksmellion, Walmart } from '../../svg/logo';
 import { motion } from 'framer-motion';
@@ -48,7 +50,35 @@ const retailers = [
   },
 ];
 
+// How long Off the Ice stays on screen before sliding away.
+const SLIDE_DELAY = 5000;
+
+// direction: -1 leaves to the left, 1 waits on the right.
+const slide = (active, direction) => ({
+  initial: false,
+  animate: active
+    ? { x: '0%', opacity: 1, visibility: 'visible' }
+    : { x: `${direction * 100}%`, opacity: 0, transitionEnd: { visibility: 'hidden' } },
+  transition: { duration: 1.1, ease: [0.65, 0, 0.35, 1] },
+  'aria-hidden': !active,
+});
+
 const Hero = () => {
+  const [series, setSeries] = useState(0);
+  const [picked, setPicked] = useState(false);
+  const isOut = new Date() >= newRelease.outOn;
+
+  useEffect(() => {
+    if (picked) return; // the visitor chose a series, so leave it there
+    const timer = setTimeout(() => setSeries(1), SLIDE_DELAY);
+    return () => clearTimeout(timer);
+  }, [picked]);
+
+  const showSeries = (index) => {
+    setPicked(true);
+    setSeries(index);
+  };
+
   return (
     <section id='#hero' className="flex flex-col justify-center relative items-center pt-40 sm:pt-36 md:pt-40 overflow-x-hidden">
       {/* Background Overlay */}
@@ -62,20 +92,73 @@ const Hero = () => {
         animate="visible"
       >
         <motion.h2
-          className="text-[30px] sm:text-[40px] md:text-[63px] mt-4 font-stix italic"
+          className="grid text-[30px] sm:text-[40px] md:text-[63px] mt-4 font-stix italic"
           variants={itemVariants}
         >
-          Off The Ice
+          {['Off The Ice', newRelease.series].map((name, i) => (
+            <motion.span key={name} className="[grid-area:1/1]" {...slide(series === i, i === 0 ? -1 : 1)}>
+              {name}
+            </motion.span>
+          ))}
         </motion.h2>
         <motion.p
-          className="text-[40px] sm:text-[60px] md:text-[80px] font-stix font-normal leading-8"
+          className="grid text-[40px] sm:text-[60px] md:text-[80px] font-stix font-normal leading-8"
           variants={itemVariants}
         >
-          Latest Releases
+          {['Latest Releases', isOut ? 'New Release' : 'Coming Soon'].map((label, i) => (
+            <motion.span key={i} className="[grid-area:1/1]" {...slide(series === i, i === 0 ? -1 : 1)}>
+              {label}
+            </motion.span>
+          ))}
         </motion.p>
       </motion.div>
 
-      <BookCarousel data={booksdata} className="w-full" />
+      {/* Both series share one spot, so the page doesn't jump when they swap */}
+      <div className="grid grid-cols-1 w-full z-[1]">
+        <motion.div className="[grid-area:1/1] min-w-0" {...slide(series === 0, -1)}>
+          <BookCarousel data={booksdata} className="w-full" />
+        </motion.div>
+
+        <motion.div
+          className="[grid-area:1/1] min-w-0 flex flex-col items-center justify-center text-center px-6"
+          {...slide(series === 1, 1)}
+        >
+          <p className="mb-3 text-xs sm:text-sm font-medium text-black">
+            {isOut ? 'OUT NOW!' : newRelease.comingLabel}
+          </p>
+          <a
+            href={newRelease.amazonUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative block w-[240px] sm:w-[220px] aspect-[576/884] transition-transform duration-300 hover:-translate-y-1.5"
+          >
+            <Image
+              src={newRelease.bookcover}
+              alt={`${newRelease.title} by Bal Khabra`}
+              fill
+              priority
+              sizes="240px"
+              style={{ objectFit: 'contain' }}
+            />
+          </a>
+          <h3 className="mt-3 text-base sm:text-xl font-semibold text-white">{newRelease.title}</h3>
+          <p className="text-xs sm:text-base font-medium text-white">{newRelease.releaseDate}</p>
+        </motion.div>
+      </div>
+
+      {/* Series switcher */}
+      <div className="z-[1] flex gap-3 mt-4">
+        {['Off The Ice', newRelease.series].map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => showSeries(i)}
+            aria-label={`Show ${name}`}
+            aria-pressed={series === i}
+            className={`h-2 rounded-full transition-all duration-300 ${series === i ? 'w-8 bg-white' : 'w-2 bg-white/40'}`}
+          />
+        ))}
+      </div>
 
       {/* Available on Section */}
       <motion.div

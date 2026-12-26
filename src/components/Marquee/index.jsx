@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
 
-const ITEMS = [
-  'OFF THE ICE', 'BAL KHABRA', 'COLLIDE', 'SPIRAL', 'REVOLVE', 'EMBRACE',
-  'OFF THE ICE', 'BAL KHABRA', 'COLLIDE', 'SPIRAL', 'REVOLVE', 'EMBRACE',
+const SERIES = [
+  'MOONLIT MEADOWS', 'LAST CALL', 'BAL KHABRA', 'OFF THE ICE', 'COLLIDE', 'SPIRAL', 'REVOLVE', 'EMBRACE',
 ];
+const ITEMS = [...SERIES, ...SERIES];
 
 const Marquee = ({ dark = false }) => {
   const bg = dark ? 'bg-[#1f1e2c]' : 'bg-[#d178b0]';
@@ -15,7 +15,7 @@ const Marquee = ({ dark = false }) => {
       <motion.div
         className="flex whitespace-nowrap"
         animate={{ x: ['0%', '-50%'] }}
-        transition={{ duration: 18, ease: 'linear', repeat: Infinity }}
+        transition={{ duration: 24, ease: 'linear', repeat: Infinity }}
       >
         {[...ITEMS, ...ITEMS].map((text, i) => (
           <span key={i} className="flex items-center">

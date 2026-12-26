@@ -34,9 +34,9 @@ const Navbar = () => {
   ];
 
   return (
-    <div className="w-full h-full max-h-28">
+    <div className="w-full h-full max-h-20">
       <motion.header
-        className="w-full fixed top-0 left-0 right-0 z-50 max-sm:px-6 py-4 pt-4 px-6 flex flex-col justify-between items-center"
+        className="w-full fixed top-0 left-0 right-0 z-50 max-sm:px-6 py-2 pt-2 px-6 flex flex-col justify-between items-center"
         animate={{
           backgroundColor: scrolled ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,1)',
           boxShadow: scrolled
@@ -46,7 +46,7 @@ const Navbar = () => {
         transition={{ duration: 0.35, ease: 'easeOut' }}
         style={{ backdropFilter: scrolled ? 'blur(18px)' : 'none' }}
       >
-        <div className="w-full h-12 flex font-poppins justify-between items-center">
+        <div className="w-full h-10 flex font-poppins justify-between items-center">
           {/* Logo */}
           <Link
             href="/"
@@ -54,8 +54,8 @@ const Navbar = () => {
           >
             <Image
               src="/logo.png"
-              width={180}
-              height={120}
+              width={140}
+              height={90}
               alt="logo"
               className="relative right-10 sm:left-24"
             />
@@ -102,7 +102,7 @@ const Navbar = () => {
         </div>
 
         {/* Desktop nav links */}
-        <nav className="max-sm:hidden w-full sm:max-w-[400px] h-12 flex items-center justify-between font-poppins font-medium text-xs text-gray-700">
+        <nav className="max-sm:hidden w-full sm:max-w-[400px] h-10 flex items-center justify-between font-poppins font-medium text-xs text-gray-700">
           {navLinks.map(({ label, href }) => (
             <Link key={label} href={href}>
               <motion.span

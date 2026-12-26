@@ -85,7 +85,7 @@ export const booksdata = [
     bookcover: '/embracebook.png',
     imgSrc: '/embracecover.jpeg',
     bgColor: '#F7A33E',
-    isavailable: 'COMING AUGUST 4, 2026',
+    isavailable: 'OUT NOW!',
     releaseDate: 'August, 2026',
     read: 'https://www.penguinrandomhouse.com/books/815798/embrace-by-bal-khabra',
     amazonUrl: 'https://www.amazon.com/s?k=Embrace+Bal+Khabra',
@@ -99,10 +99,19 @@ export const booksdata = [
       'Secrets / power-imbalance dynamics (relationship with coach\u2019s daughter)',
     ],
     description: `
-      <p>An unexpected spark between a hockey player and the coach's daughter might cause them to cross the line in the next Dalton University book from international bestselling author Bal Khabra. </p>
-     <p>Kian Ishida is all about parties, hockey, and living in the moment. But when he realizes he's headed to the NHL without his degree, his late dad's one wish for him, he's determined to make up those last few credits. Desperate for help, he joins a study group led by none other than Scarlett Kilner. She's as gorgeous as she is smart. Too bad he doesn't know yet that she's his coach's daughter.</p>
-     <p>After making a reputation for herself, all Scarlett wants for her senior year is to prove she's more than her mistakes and graduate without tarnishing her well-respected father's name. But when Kian Ishida, one of her dad's star hockey players, joins her study group, things get complicated.</p>
-     <p>As Scarlett helps Kian, their study sessions turn into something more—stolen glances, lingering touches, and a connection neither of them expected. Kian has to decide what's more important: the dream he's worked for his whole life or the girl he never saw coming.</p>
+      <p>Kian Ishida is all about parties, hockey, and living in the moment. But he's headed to the NHL without the degree his late dad wished for him, so he joins a study group led by Scarlett Kilner. Too bad he doesn't know she's his coach's daughter.</p>
+      <p>Scarlett just wants to graduate without tarnishing her father's name. But as study sessions turn into stolen glances, Kian has to decide what matters more: the dream he's worked for his whole life or the girl he never saw coming.</p>
     `,
   },
 ];
+
+// The new series. The label flips to "OUT NOW!" by itself on the release date.
+export const newRelease = {
+  title: 'Last Call',
+  series: 'Moonlit Meadows',
+  bookcover: '/last-call-cover.png',
+  releaseDate: 'May, 2027',
+  outOn: new Date(2027, 4, 4), // May 4, 2027 (months count from 0)
+  comingLabel: 'MAY 4TH, 2027',
+  amazonUrl: 'https://www.amazon.com/s?k=Last+Call+Bal+Khabra',
+};
