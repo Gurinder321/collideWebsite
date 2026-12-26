@@ -1,8 +1,10 @@
 import fs from "fs";
 import path from "path";
+import { createClient } from "redis";
 import { bonuses } from "@/json/bonuses";
 
-// Views and hearts are saved in Upstash Redis (added through Vercel's Marketplace).
+// Views and hearts are saved in Redis (added through Vercel's Storage tab).
+// Both kinds work: "Redis" (gives REDIS_URL) and "Upstash" (gives a REST URL and token).
 // On your own computer, without those settings, they go to .data/bonus-stats.json.
 // Vercel may add a prefix to these names (such as STORAGE_), so match on how they end.
 const setting = (...endings) => {
@@ -11,13 +13,33 @@ const setting = (...endings) => {
 };
 const url = setting("KV_REST_API_URL", "UPSTASH_REDIS_REST_URL");
 const token = setting("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN");
-const useRedis = Boolean(url && token);
+const redisUrl = setting("REDIS_URL");
+const useRedis = Boolean(redisUrl || (url && token));
 const useFile = !useRedis && process.env.NODE_ENV !== "production";
 const filePath = path.join(process.cwd(), ".data", "bonus-stats.json");
 
 const COMMANDS = { view: ["INCR", "views"], heart: ["INCR", "hearts"], unheart: ["DECR", "hearts"] };
 
+// Reuses one connection between requests.
+function connect() {
+  if (!globalThis.bonusRedis) {
+    const client = createClient({ url: redisUrl, socket: { connectTimeout: 5000, reconnectStrategy: false } });
+    client.on("error", (error) => console.error("Redis:", error.message));
+    client.on("end", () => { globalThis.bonusRedis = null; });
+    globalThis.bonusRedis = client.connect().then(() => client).catch((error) => {
+      globalThis.bonusRedis = null;
+      throw error;
+    });
+  }
+  return globalThis.bonusRedis;
+}
+
 async function redis(commands) {
+  if (redisUrl) {
+    const client = await connect();
+    return Promise.all(commands.map((command) => client.sendCommand(command)));
+  }
+
   const response = await fetch(`${url}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
