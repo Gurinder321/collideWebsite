@@ -4,8 +4,13 @@ import { bonuses } from "@/json/bonuses";
 
 // Views and hearts are saved in Upstash Redis (added through Vercel's Marketplace).
 // On your own computer, without those settings, they go to .data/bonus-stats.json.
-const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel may add a prefix to these names (such as STORAGE_), so match on how they end.
+const setting = (...endings) => {
+  const name = Object.keys(process.env).find((key) => endings.some((ending) => key.endsWith(ending)));
+  return name && process.env[name];
+};
+const url = setting("KV_REST_API_URL", "UPSTASH_REDIS_REST_URL");
+const token = setting("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN");
 const useRedis = Boolean(url && token);
 const useFile = !useRedis && process.env.NODE_ENV !== "production";
 const filePath = path.join(process.cwd(), ".data", "bonus-stats.json");
